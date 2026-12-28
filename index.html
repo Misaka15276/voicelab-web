@@ -162,7 +162,7 @@ h1{font-size:24px}h2{font-size:18px}main{padding-top:22px}.studio{margin-top:14p
 <meta name="description" content="录音或导入音频，查看与你最接近的三种音色。">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="assets/voice.svg">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/site.css?v=2">
 </head>
 <body id="home" class="lab">
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="display:none" aria-hidden="true">
@@ -244,7 +244,10 @@ h1{font-size:24px}h2{font-size:18px}main{padding-top:22px}.studio{margin-top:14p
   <section class="report" id="report" aria-label="音色分析结果">
     <div class="styles" id="styles" role="status"></div>
     <div class="boost" id="boost" hidden>
-      <span id="upgrade-text" role="status"></span>
+      <div class="boost-state">
+        <span id="upgrade-text"></span>
+        <progress id="upgrade-progress" aria-label="增强分析进度" max="100" hidden></progress>
+      </div>
       <button id="upgrade" hidden>增强分析</button>
     </div>
     <details id="measurements" hidden>
@@ -274,6 +277,7 @@ h1{font-size:24px}h2{font-size:18px}main{padding-top:22px}.studio{margin-top:14p
     <summary>回放与对比</summary>
   </details>
 </main>
+<div id="upgrade-notice" role="status" aria-live="polite" hidden></div>
 <dialog id="guide" aria-labelledby="guideTitle">
   <div class="between"><h2 id="guideTitle">使用说明</h2><button id="dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
   <p>录音只在本机分析，不会上传。</p>
@@ -957,7 +961,7 @@ function initialReport({audio,rate,model}){
   return {m,audio16};
 }
 let enhanced=false,deepWorker,deepFailed=false,queue=Promise.resolve();
-let deepStatus="";
+let deepStatus="",deepProgress=null,deepError="";
 async function startNet(){
   if(!deepWorker)deepWorker=new Worker("assets/voicenet.js");
   return deepWorker;
@@ -965,7 +969,7 @@ async function startNet(){
 async function updateNet(item,audio16){
   try{
     if(deepFailed||!samples.includes(item))return;
-    deepStatus=deepWorker?"VoiceNet 正在分析音色…":"正在加载完整版 VoiceNet…";
+    deepStatus=deepWorker?"增强版正在分析音色…":"正在加载增强版 VoiceNet…";
     window.refreshBoost?.();
     const worker=await startNet();
     const ai=await new Promise((resolve,reject)=>{
@@ -978,8 +982,9 @@ async function updateNet(item,audio16){
       worker.onmessage=({data})=>{
         if(Number.isFinite(data.progress)||data.layer){
           reset();
-          deepStatus=data.layer?"VoiceNet 正在分析 · "+data.layer+"/12":
-            data.progress<100?"正在加载完整版 VoiceNet · "+data.progress+"%":"VoiceNet 正在分析音色…";
+          deepProgress=data.layer?100*data.layer/12:data.progress<100?data.progress:null;
+          deepStatus=data.layer?"增强版正在分析 · "+data.layer+"/12":
+            data.progress<100?"正在加载增强版 VoiceNet · "+data.progress+"%":"模型加载完成，正在分析音色…";
           window.refreshBoost?.();
           return;
         }
@@ -992,12 +997,17 @@ async function updateNet(item,audio16){
     item.result.ai=ai;
   }catch(e){
     deepFailed=true;
+    deepError=/timeout/.test(e.message)?"增强分析超时，请检查网络后重试。":
+      /fetch|download|manifest|weights/i.test(e.message)?"增强模型下载失败，请检查网络后重试。":
+      /WebGPU|adapter|GPU unavailable/i.test(e.message)?"当前浏览器无法启用 WebGPU，请换用支持的浏览器。":
+      /memory/i.test(e.message)?"设备可用内存不足，请关闭其他页面后重试。":"增强分析未完成，请重试。";
     enhanced=false;
     deepWorker?.terminate();
     deepWorker=null;
     console.warn("VoiceNet",e.message);
   }finally{
     deepStatus="";
+    deepProgress=null;
     item.upgrading=false;
     if(samples.includes(item))showResults();
   }
@@ -1207,6 +1217,6 @@ window.addEventListener("pagehide",()=>{halt();if(capture)finish()});
 navigator.mediaDevices?.addEventListener?.("devicechange",devices);
 ui();devices();
 </script>
-<script src="assets/site.js"></script>
+<script src="assets/site.js?v=2"></script>
 </body>
 </html>

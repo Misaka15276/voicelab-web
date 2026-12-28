@@ -42,6 +42,18 @@ a:focus-visible,button:focus-visible{outline:3px solid #9587f8;outline-offset:4p
 #recordTools #save,#recordTools #play{background:white;color:var(--violet);border:1px solid #dedef5}
 .boost{border-top:1px solid #e7e8f4;padding:15px 22px;color:#5f6382;gap:12px;justify-content:space-between;font-size:14px;line-height:1.65;background:#fafaff}
 .boost button{border:1px solid #dbd9ff;background:#fff;color:#5947d9;border-radius:10px;padding:8px 15px;white-space:nowrap}
+.boost{display:flex;align-items:center}
+.boost-state{flex:1;min-width:0}
+.boost[data-state=busy]{background:#f5f3ff;color:#5241c0}
+.boost[data-state=done]{background:#f0fbf8;color:#126c58}
+.boost[data-state=failed]{background:#fff6f3;color:#98432a}
+.boost button:disabled{opacity:1;color:#6258af;background:#f5f3ff}
+#upgrade-progress{display:block;width:100%;height:6px;margin-top:8px;border:none;border-radius:6px;overflow:hidden;accent-color:var(--violet);background:#e2dffd}
+#upgrade-progress::-webkit-progress-bar{background:#e2dffd}
+#upgrade-progress::-webkit-progress-value{background:var(--violet);border-radius:6px}
+#upgrade-progress:indeterminate{background:linear-gradient(100deg,#e2dffd 25%,#8a7dfc 50%,#e2dffd 75%) 0 0/200% 100%;animation:loading 1.3s linear infinite}
+#upgrade-progress:indeterminate::-webkit-progress-bar{background:transparent}
+#upgrade-notice{position:fixed;top:calc(18px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10;width:max-content;max-width:90vw;padding:12px 18px;border-radius:14px;color:white;background:#242346;box-shadow:0 6px 24px #24234624;text-align:center;font-size:14px;line-height:1.55;pointer-events:none}
 #workbench .device{min-width:0}
 #workbench .device select{width:100%;text-overflow:ellipsis}
 @media(max-width:700px){

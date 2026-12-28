@@ -36,24 +36,45 @@
     work.hidden=!previous;
     positionResults();
   }
+  let wasBusy=false,noticeTimer;
+  function notifyUpgrade(message){
+    const el=$("upgrade-notice");
+    clearTimeout(noticeTimer);
+    el.textContent=message;
+    el.hidden=false;
+    noticeTimer=setTimeout(()=>el.hidden=true,3500);
+  }
   window.refreshBoost=()=>{
     const items=samples.filter(s=>s?.result?.usable&&s.audio16);
     syncHome();
     const busy=items.some(s=>s.upgrading);
-    const ok=items.every(s=>Number.isFinite(s.result.ai?.maturity));
-    $("boost").hidden=!current()||!items.length||ok||locked();
-    $("upgrade").hidden=busy||!navigator.gpu;
-    $("upgrade").textContent=deepFailed?"重试增强":"增强分析";
+    const ok=items.length>0&&items.every(s=>Number.isFinite(s.result.ai?.maturity));
+    const progress=$("upgrade-progress");
+    $("boost").hidden=!current()||!items.length||locked();
+    $("boost").dataset.state=busy?"busy":ok?"done":deepFailed?"failed":"idle";
+    $("upgrade").hidden=ok||!navigator.gpu;
+    $("upgrade").disabled=busy;
+    $("upgrade").textContent=busy?"切换中…":deepFailed?"重试增强":"增强分析";
+    progress.hidden=!busy;
+    if(deepProgress==null)progress.removeAttribute("value");
+    else progress.value=deepProgress;
     const method=current()?.result?.ai?"轻量 AI":"声学规则";
-    $("upgrade-text").textContent=busy?"当前显示"+method+"结果，完整版还会分析声音质感和共鸣。":
-      deepFailed?"VoiceNet 加载或运行失败，已保留"+method+"结果。":
+    $("upgrade-text").textContent=busy?(deepStatus||"正在切换到增强版 VoiceNet…"):
+      ok?"已启用增强版 VoiceNet，音色结果已更新。":
+      deepFailed?deepError+"已保留原有结果。":
       !navigator.gpu?"当前浏览器不支持 WebGPU，本次使用"+method+"分析。":
       "可用完整版 VoiceNet 分析质感和共鸣。首次约 177 MiB，建议连接 Wi-Fi。";
+    if(wasBusy&&!busy&&!locked()&&items.length){
+      if(ok)notifyUpgrade("已切换到增强版 VoiceNet，结果已更新");
+      else if(deepFailed)notifyUpgrade(deepError);
+    }
+    wasBusy=busy;
   };
   $("upgrade").onclick=()=>{
     if(locked()||enhanced)return;
     deepFailed=false;
     enhanced=true;
+    notifyUpgrade("正在切换到增强版，完成后自动更新结果");
     for(const item of samples){
       if(!item?.audio16||!item.result?.usable||Number.isFinite(item.result.ai?.maturity))continue;
       item.upgrading=true;
